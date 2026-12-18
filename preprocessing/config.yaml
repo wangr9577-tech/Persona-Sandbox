@@ -1,0 +1,17 @@
+# Legacy data-preparation configuration.
+# This file is only for the restored old raw-data preprocessing and K-Means
+# clustering scripts. The final LLM-in-loop experiment reads the processed
+# parquet files and the fixture directly; it does not use the API/model/DPO
+# settings from the old full Persona-Sandbox framework.
+
+data:
+  user_profile: "data/weibo_opinion/user_profile.csv"
+  origin_weibo: "data/weibo_opinion/train_origin_weibo.csv"
+  repost_data: "data/weibo_opinion/train_repost.csv"
+  processed_dir: "data/processed/"
+  embeddings_dir: "data/embeddings/"
+  faiss_index_dir: "data/faiss_indices/"
+  filtered_events: "data/filtered_events_all.csv"
+
+logging:
+  level: "INFO"

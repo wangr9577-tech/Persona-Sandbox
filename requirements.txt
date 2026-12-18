@@ -1,0 +1,15 @@
+numpy
+pandas
+pyarrow
+PyYAML
+scikit-learn
+joblib
+tqdm
+sentence-transformers
+torch
+transformers
+peft
+datasets
+safetensors
+accelerate
+vllm
