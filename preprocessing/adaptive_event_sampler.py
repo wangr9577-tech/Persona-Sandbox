@@ -343,6 +343,8 @@ class FunnelMacroScalingSampler:
         event_key: str,
         horizon_hours: Optional[float] = None,
         explicit_target_pop: Optional[int] = None,
+        fallback_topics: Optional[Dict[str, Any]] = None,
+        holdout_keywords: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         ev_posts, ev_inter, users_df = self.load_event_raw_data(event_key, horizon_hours)
         real_unique_users = int(ev_inter["user_id"].nunique())
@@ -429,6 +431,8 @@ class FunnelMacroScalingSampler:
             "out_neighbors": graph,
             "roots": roots,
             "mutations": mutations,
+            "fallback_topics": dict(fallback_topics or {}),
+            "holdout_keywords": list(holdout_keywords or []),
             "sampling_methodology": {
                 "framework": "Funnel-Preserving Macro-Scaling Sampling (FPMS-Sampling)",
                 "scaling_params": self.params,
@@ -445,18 +449,41 @@ class FunnelMacroScalingSampler:
         return sanitize_for_json(fixture)
 
 
+def _existing_event_metadata(path: Path) -> Dict[str, Any]:
+    if not path.is_file():
+        return {}
+    with open(path, "r", encoding="utf-8") as f:
+        previous = json.load(f)
+    return {
+        "fallback_topics": previous.get("fallback_topics", {}),
+        "holdout_keywords": previous.get("holdout_keywords", []),
+    }
+
+
 def main():
     sampler = FunnelMacroScalingSampler()
-    sz_fixture = sampler.build_event_fixture("shenzhou", horizon_hours=72.0)
-    sz_out_path = sampler.base_dir / "data" / "fixture_shenzhou.json"
-    sz_out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(sz_out_path, "w", encoding="utf-8") as f:
-        json.dump(sz_fixture, f, ensure_ascii=False, indent=2)
-    ali_fixture = sampler.build_event_fixture("alibaba", horizon_hours=200.0)
-    ali_out_path = sampler.base_dir / "data" / "fixture_alibaba.json"
-    ali_out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(ali_out_path, "w", encoding="utf-8") as f:
-        json.dump(ali_fixture, f, ensure_ascii=False, indent=2)
+    primary_path = sampler.base_dir / "data" / "fixture.json"
+    primary_meta = _existing_event_metadata(primary_path)
+    primary_fixture = sampler.build_event_fixture(
+        "shenzhou",
+        horizon_hours=72.0,
+        fallback_topics=primary_meta.get("fallback_topics"),
+        holdout_keywords=primary_meta.get("holdout_keywords"),
+    )
+    primary_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(primary_path, "w", encoding="utf-8") as f:
+        json.dump(primary_fixture, f, ensure_ascii=False, indent=2)
+    secondary_path = sampler.base_dir / "data" / "fixture_alibaba.json"
+    secondary_meta = _existing_event_metadata(secondary_path)
+    secondary_fixture = sampler.build_event_fixture(
+        "alibaba",
+        horizon_hours=200.0,
+        fallback_topics=secondary_meta.get("fallback_topics"),
+        holdout_keywords=secondary_meta.get("holdout_keywords"),
+    )
+    secondary_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(secondary_path, "w", encoding="utf-8") as f:
+        json.dump(secondary_fixture, f, ensure_ascii=False, indent=2)
 
 
 if __name__ == "__main__":

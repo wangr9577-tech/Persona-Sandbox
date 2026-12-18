@@ -9,7 +9,7 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data" / "processed"
-FIXTURE_PATH = BASE_DIR / "data" / "fixture_shenzhou.json"
+FIXTURE_PATH = BASE_DIR / "data" / "fixture.json"
 OUT_DIR = BASE_DIR / "data" / "lora_sft"
 SYSTEM_PROMPT = '你是一个社交媒体多智能体沙盒中的真实微博用户。请根据你的【个人画像】与当前看到的【微博信息流上下文】，自主做出符合你身份特征与真实社交习惯的互动决策（FORWARD 转发 / COMMENT 评论 / IGNORE 忽略划过）。\n请严格输出单个合法的 JSON 对象：\n{"action": "FORWARD" | "COMMENT" | "IGNORE", "reason": "简短决策理由", "text": "转发附言或评论正文（IGNORE 时为空字符串）"}'
 PERSONA_STRATA = [
@@ -23,18 +23,6 @@ PERSONA_STRATA = [
     ("silent", "潜水晶默浏览型用户（个体社会激活阈值 τ_K = ∞，日常仅浏览不发言）", 999999),
 ]
 STRATA_WEIGHTS = [0.13, 0.08, 0.08, 0.08, 0.07, 0.07, 0.08, 0.41]
-HOLD_OUT_KEYWORDS = [
-    "神舟",
-    "航天员",
-    "返回舱",
-    "东风着陆场",
-    "空间站",
-    "聂海胜",
-    "刘伯明",
-    "汤洪波",
-    "天和核心舱",
-    "载人飞船",
-]
 
 
 def build_user_prompt(
@@ -66,14 +54,19 @@ def main():
     users_df = pd.read_parquet(DATA_DIR / "users_processed.parquet")
     with open(FIXTURE_PATH, "r", encoding="utf-8") as f:
         fixture = json.load(f)
-    shenzhou_ids = {str(r.get("real_post_id", "")) for r in fixture["roots"]}
+    holdout_ids = {str(r.get("real_post_id", "")) for r in fixture["roots"]}
+    holdout_keywords = [
+        str(keyword)
+        for keyword in fixture.get("holdout_keywords", [])
+        if str(keyword).strip()
+    ]
 
     def is_held_out(row) -> bool:
         wid = str(row["weibo_id"])
-        if wid in shenzhou_ids:
+        if wid in holdout_ids:
             return True
         txt = str(row["text"])
-        return any((kw in txt for kw in HOLD_OUT_KEYWORDS))
+        return any((keyword in txt for keyword in holdout_keywords))
 
     holdout_mask = posts_df.apply(is_held_out, axis=1)
     train_posts_df = posts_df[~holdout_mask].copy().reset_index(drop=True)
@@ -268,8 +261,8 @@ def main():
         "total_samples": len(samples),
         "train_samples": len(train_samples),
         "val_samples": len(val_samples),
-        "heldout_shenzhou_and_aerospace_posts": heldout_count,
-        "shenzhou_post_id_overlap": 0,
+        "heldout_event_and_aerospace_posts": heldout_count,
+        "holdout_post_id_overlap": 0,
         "eligible_source_posts": len(train_posts_df),
         "action_distribution": dict(action_counter),
         "action_share_pct": {

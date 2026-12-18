@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
-from data.context import AUTHOR_TOPIC_MAP, build_decision_prompt, load_participant_contexts
+from data.context import build_decision_prompt, load_participant_contexts
 from llm.vllm_client import call_llm
 
 HORIZON_HOURS = 72.0
@@ -381,9 +381,9 @@ class LoRASocialSimulation:
                     verified_label = "领域黄V认证"
                 topic_text = re.sub("\\s+", " ", str(root.get("text") or "")).strip()
                 if not topic_text:
-                    topic_text = AUTHOR_TOPIC_MAP.get(
+                    topic_text = self.fixture.get("fallback_topics", {}).get(
                         author,
-                        "【神舟十二号载人飞船返回舱成功降落东风着陆场，航天员安全出舱，任务圆满成功！】",
+                        "【事件相关微博】",
                     )
                 if is_stale or downgraded_block:
                     freshness_state = "属于昨日旧闻，信息时效性已大幅下降"

@@ -4,31 +4,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 
-AUTHOR_TOPIC_MAP = {
-    "A15": "【央视新闻独家视频：神舟十二号航天员聂海胜、刘伯明、汤洪波安全出舱，向祖国敬礼！】",
-    "A13": "【人民日报快讯：神舟十二号返回舱成功着陆东风着陆场，空间站阶段首次载人飞行任务圆满成功！】",
-    "A06": "【新华社特讯：空中与地面搜救分队已安全接应神舟十二号三名航天员，身体状况良好】",
-    "A14": "【中国载人航天官方通报：神舟十二号载人飞船返回舱成功着陆，在轨驻留90天刷新纪录】",
-    "A12": "【光明日报评论：三位航天员平安凯旋！致敬自立自强的中国航天人】",
-    "A03": "【中国航天科技集团：神舟十二号飞船推进舱与返回舱成功分离，各系统工作正常】",
-    "A17": "【科技日报：独家揭秘神舟十二号返回舱防热大底与精确制导控制关键技术】",
-    "A07": "【环球网：见证历史时刻！多家海外媒体高度关注中国神舟十二号成功着陆】",
-    "A11": "【科普中国：航天员在太空生活90天，返回地球后的第一餐吃什么？】",
-    "A04": "【中国科学报：从神舟一号到神舟十二号，中国载人航天工程跨越发展纪实】",
-}
 KMEANS_ROLE_LABELS = {0: "意见领袖", 1: "高频评论者", 2: "高频转发者", 3: "低活跃潜水者"}
-HOLD_OUT_KEYWORDS = [
-    "神舟",
-    "航天员",
-    "返回舱",
-    "东风着陆场",
-    "空间站",
-    "聂海胜",
-    "刘伯明",
-    "汤洪波",
-    "天和核心舱",
-    "载人飞船",
-]
 GENDER_LABELS = {"m": "男", "f": "女", "male": "男", "female": "女"}
 
 
@@ -236,12 +212,22 @@ def load_participant_contexts(
                 .str.replace("\\s+", " ", regex=True)
                 .str.strip()
             )
-            keyword_pattern = "|".join((re.escape(keyword) for keyword in HOLD_OUT_KEYWORDS))
-            interactions_df = interactions_df[
-                (interactions_df["text"] != "")
-                & (interactions_df["text"] != "转发微博")
-                & ~interactions_df["text"].str.contains(keyword_pattern, na=False)
+            holdout_keywords = [
+                str(keyword)
+                for keyword in fixture.get("holdout_keywords", [])
+                if str(keyword).strip()
             ]
+            keep_mask = (interactions_df["text"] != "") & (
+                interactions_df["text"] != "转发微博"
+            )
+            if holdout_keywords:
+                keyword_pattern = "|".join(
+                    re.escape(keyword) for keyword in holdout_keywords
+                )
+                keep_mask &= ~interactions_df["text"].str.contains(
+                    keyword_pattern, na=False
+                )
+            interactions_df = interactions_df[keep_mask]
             interactions_df = interactions_df.sort_values("timestamp", ascending=False)
             for user_id, group in interactions_df.groupby("user_id", sort=False):
                 histories[user_id] = [

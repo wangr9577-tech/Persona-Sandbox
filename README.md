@@ -11,7 +11,7 @@ pip install -r requirements.txt
 ```text
 Persona-Sandbox/
 ├── data/
-│   ├── fixture_shenzhou.json
+│   ├── fixture.json
 │   ├── weibo_opinion/
 │   │   ├── user_profile.csv
 │   │   ├── train_origin_weibo.csv
@@ -28,7 +28,7 @@ Persona-Sandbox/
     └── Qwen3.5-9B-Social-SFT/
 ```
 
-`data/fixture_shenzhou.json` is included in this package. Raw data and model weights are not included.
+`data/fixture.json` is included in this package. Raw data and model weights are not included.
 
 ## Running
 
@@ -40,9 +40,9 @@ This package does not start the LLM service. Start an OpenAI-compatible vLLM ser
 Then run the main experiment (default seeds: 42, 43, 44):
 
 ```bash
-python run_shenzhou.py --mode lora \
+python run_simulation.py --mode lora \
   --data-dir data/processed \
-  --fixture data/fixture_shenzhou.json \
+  --fixture data/fixture.json \
   --output-dir result/rerun \
   --horizon 72
 ```

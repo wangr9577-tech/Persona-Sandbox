@@ -24,7 +24,7 @@ def main():
         base_dir = Path(__file__).resolve().parent
     target_out = args.output_dir if args.output_dir is not None else base_dir / "result" / "rerun"
     fixture = (
-        args.fixture if args.fixture is not None else base_dir / "data" / "fixture_shenzhou.json"
+        args.fixture if args.fixture is not None else base_dir / "data" / "fixture.json"
     )
     data_dir = args.data_dir if args.data_dir is not None else base_dir / "data" / "processed"
     if args.mode == "aggregate":
